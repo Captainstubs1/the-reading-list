@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>The List</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0C0B09;--surface:#161512;--border:#242220;
+  --text:#DDD8CC;--muted:#6A6760;
+  --gold:#B8883A;--green:#4A8866;--blue:#4A78A0;
+}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;min-height:100vh;-webkit-text-size-adjust:100%}
+.header{position:sticky;top:0;background:var(--bg);padding:20px 20px 0;border-bottom:1px solid var(--border);z-index:10}
+.header-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.header-top h1{font-family:Georgia,serif;font-size:22px;font-weight:normal}
+.stats{color:var(--muted);font-size:12px}
+.progress-bar{height:2px;background:var(--border);border-radius:1px;margin-bottom:16px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--gold));border-radius:1px;transition:width .5s ease}
+.tabs{display:flex}
+.tab{flex:1;padding:10px 0 12px;text-align:center;color:var(--muted);font-size:14px;cursor:pointer;border-bottom:2px solid transparent;-webkit-tap-highlight-color:transparent;user-select:none}
+.tab.active{color:var(--text);border-bottom-color:var(--gold)}
+.content{padding:6px 20px 80px}
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid var(--border);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.sec-title-group{display:flex;align-items:center;gap:10px}
+.sec-title{font-size:15px;font-weight:500}
+.sec-count{font-size:12px;color:var(--muted)}
+.chevron{color:var(--muted);font-size:18px;transition:transform .2s;display:inline-block}
+.chevron.open{transform:rotate(90deg)}
+.book-list{padding-left:6px}
+.book-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.dot.to-read{background:transparent;border:1.5px solid var(--muted)}
+.dot.reading{background:var(--green)}
+.dot.read{background:var(--blue)}
+.book-info{flex:1;min-width:0}
+.book-title{font-size:14px;color:var(--text);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.book-title.acc{color:var(--gold);font-family:Georgia,serif}
+.book-author{font-size:12px;color:var(--muted)}
+.book-stars{color:var(--gold);font-size:11px;flex-shrink:0}
+.row-chevron{color:var(--border);font-size:18px;flex-shrink:0}
+.prog-section{margin-bottom:28px}
+.prog-label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:600;margin-bottom:4px}
+.prog-divider{height:1px;background:var(--border);margin-bottom:4px}
+.empty-msg{color:var(--muted);font-size:13px;font-style:italic;padding:12px 0}
+.modal-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.75);display:flex;align-items:flex-end}
+.modal-sheet{background:var(--surface);width:100%;border-top:1px solid var(--border);border-radius:14px 14px 0 0;padding:0 20px 48px;max-height:88vh;overflow-y:auto}
+.modal-handle-row{display:flex;justify-content:center;padding:12px 0 20px}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px}
+.modal-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.badge{font-size:10px;border-radius:3px;padding:2px 6px;letter-spacing:.06em;font-weight:500;white-space:nowrap;border:1px solid}
+.modal-title{font-family:Georgia,serif;color:var(--text);font-size:20px;font-weight:normal;margin-bottom:4px;line-height:1.3}
+.modal-author{color:var(--muted);font-size:14px;margin-bottom:20px}
+.modal-note{color:#9A9590;font-size:14px;line-height:1.65;border-left:2px solid var(--border);padding-left:14px;margin-bottom:28px;font-style:italic}
+.field-label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}
+.status-row{display:flex;gap:8px;margin-bottom:28px}
+.status-btn{flex:1;padding:11px 4px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:13px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.rating-section{margin-bottom:28px}
+.star-row{display:flex;gap:8px}
+.star{font-size:28px;color:var(--border);cursor:pointer;-webkit-tap-highlight-color:transparent;line-height:1;user-select:none}
+.star.filled{color:var(--gold)}
+textarea{width:100%;min-height:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;padding:14px;resize:vertical;font-family:system-ui,-apple-system,sans-serif;line-height:1.55;display:block}
+textarea::placeholder{color:var(--muted)}
+.save-btn{width:100%;margin-top:16px;padding:15px;border-radius:8px;background:var(--gold);color:#0C0B09;font-size:15px;font-weight:600;text-align:center;cursor:pointer;letter-spacing:.02em;-webkit-tap-highlight-color:transparent;user-select:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SECTIONS=[
+  {id:"s-current",title:"Currently Reading",books:[
+    {id:"peoples-history",title:"A People's History of the United States",author:"Howard Zinn",defaultStatus:"reading",note:"Foundational corrective. Polemical by design — a counter-narrative, not balanced history. Read it as such."},
+    {id:"nineteen-eighty-four",title:"1984",author:"George Orwell",defaultStatus:"reading"},
+  ]},
+  {id:"s-amhist",title:"American History & Myth",books:[
+    {id:"lies-teacher",title:"Lies My Teacher Told Me",author:"James W. Loewen",note:"Directly examines what textbooks omit and why."},
+    {id:"indigenous-peoples",title:"An Indigenous Peoples' History of the United States",author:"Roxanne Dunbar-Ortiz",note:"Fills a gap most histories leave almost entirely empty."},
+    {id:"jesus-john-wayne",title:"Jesus and John Wayne",author:"Kristin Kobes Du Mez",note:"How white evangelical Christianity fused with American masculine identity. Relevant to understanding the political right you came from."},
+    {id:"populist-moment",title:"The Populist Moment",author:"Lawrence Goodwyn",acc:true,note:"Definitive history of the 1880s Farmers' Alliance — the largest democratic mass movement in American history, built on cooperatives."},
+    {id:"revolt-elites",title:"The Revolt of the Elites",author:"Christopher Lasch",acc:true,note:"Elites seceding from common life, meritocracy as the new aristocracy's alibi. Written in 1995. Reads like this morning's conversation."},
+  ]},
+  {id:"s-race",title:"Race in America",books:[
+    {id:"color-of-law",title:"The Color of Law",author:"Richard Rothstein",startHere:true,note:"Structural argument about housing segregation built by policy, not personal prejudice."},
+    {id:"new-jim-crow",title:"The New Jim Crow",author:"Michelle Alexander",note:"Criminal justice as racial control. Rigorous and readable."},
+    {id:"warmth-other-suns",title:"The Warmth of Other Suns",author:"Isabel Wilkerson",note:"Narrative history of the Great Migration."},
+    {id:"go-tell-mountain",title:"Go Tell It on the Mountain",author:"James Baldwin",note:"Fiction. Baldwin puts you inside an experience no structural argument fully reaches."},
+    {id:"half-never-told",title:"The Half Has Never Been Told",author:"Edward E. Baptist",note:"Slavery and the construction of American capitalism."},
+    {id:"stamped-beginning",title:"Stamped from the Beginning",author:"Ibram X. Kendi",note:"More historically grounded than his later work. Read critically — the framework has real problems, but the history is solid."},
+    {id:"black-reconstruction",title:"Black Reconstruction in America",author:"W.E.B. Du Bois",acc:true,bothLists:true,note:"The essential text. Long; key chapters are 1–4 and 'Back Toward Slavery.'"},
+    {id:"am-slavery-freedom",title:"American Slavery, American Freedom",author:"Edmund Morgan",acc:true,note:"Standard scholarly account of how Virginia manufactured racial caste to prevent class unity. Pairs directly with Du Bois."},
+    {id:"project-1619",title:"The 1619 Project",author:"Nikole Hannah-Jones et al.",note:"Note: some historical claims genuinely contested by historians, not just politically. Read alongside primary sources."},
+  ]},
+  {id:"s-power",title:"Political Power & Authoritarianism",books:[
+    {id:"on-tyranny",title:"On Tyranny",author:"Timothy Snyder",startHere:true,note:"Twenty lessons from 20th-century history. Short enough to read in one sitting."},
+    {id:"how-fascism-works",title:"How Fascism Works",author:"Jason Stanley",note:"Clear framework for identifying fascist politics."},
+    {id:"it-cant-happen",title:"It Can't Happen Here",author:"Sinclair Lewis",note:"1935 novel about American fascism. Uncomfortably familiar."},
+    {id:"twilight-democracy",title:"Twilight of Democracy",author:"Anne Applebaum",note:"On why educated people turn toward authoritarianism. Comes from the center-right — different angle than most of this list."},
+    {id:"anatomy-fascism",title:"The Anatomy of Fascism",author:"Robert O. Paxton",note:"Most rigorous historical definition of fascism available."},
+    {id:"manufacturing-consent",title:"Manufacturing Consent",author:"Noam Chomsky & Edward Herman",note:"Media and propaganda framework. Has its own lean — treat as tool, not final word."},
+    {id:"seeing-like-state",title:"Seeing Like a State",author:"James C. Scott",acc:true,bothLists:true,note:"How centralized systems destroy local knowledge by simplifying reality to govern it. Genuinely cross-spectrum."},
+    {id:"origins-totalitarianism",title:"The Origins of Totalitarianism",author:"Hannah Arendt",note:"Most demanding, most rigorous. The definitive political philosophy text on how totalitarian systems emerge."},
+  ]},
+  {id:"s-monopoly",title:"Anti-Monopoly & Concentrated Power",books:[
+    {id:"curse-bigness",title:"The Curse of Bigness",author:"Tim Wu",acc:true,startHere:true,note:"Short modern revival of Brandeis's anti-monopoly argument for the platform age."},
+    {id:"governing-commons",title:"Governing the Commons",author:"Elinor Ostrom",acc:true,note:"Nobel-winning demolition of the 'tragedy of the commons' myth. The hardest evidence the distributed-power tradition has."},
+    {id:"other-peoples-money",title:"Other People's Money",author:"Louis Brandeis",acc:true,note:"Original 1914 anti-bigness tract. Concentrated finance as a threat to democracy itself. Primary source, short."},
+    {id:"common-sense-paine",title:"Common Sense / The Rights of Man",author:"Thomas Paine",acc:true,note:"The radical-democratic root of the American line. Rights of Man Part Two sketches a welfare state funded by taxing concentrated wealth — in 1791."},
+    {id:"death-life-cities",title:"Death and Life of Great American Cities",author:"Jane Jacobs",acc:true,note:"Bottom-up order versus top-down planning at street level. Jacobs versus Robert Moses as a drama of your entire framework. Cross-spectrum."},
+  ]},
+  {id:"s-econ",title:"Economics & Capitalism",books:[
+    {id:"capitalist-realism",title:"Capitalist Realism",author:"Mark Fisher",startHere:true,note:"Very short. Why we find it easier to imagine the end of the world than the end of capitalism."},
+    {id:"23-things",title:"23 Things They Don't Tell You About Capitalism",author:"Ha-Joon Chang",note:"Center-left economist making structural critiques without ideological capture."},
+    {id:"debt-5000-years",title:"Debt: The First 5,000 Years",author:"David Graeber",note:"Reframes the entire history of money and obligation."},
+    {id:"mutual-aid-kropotkin",title:"Mutual Aid: A Factor of Evolution",author:"Peter Kropotkin",acc:true,bothLists:true,note:"Scientific rebuttal to social Darwinism: cooperation, not just competition, drives survival."},
+    {id:"communist-manifesto",title:"The Communist Manifesto",author:"Karl Marx",note:"Short. Worth reading as primary source."},
+    {id:"small-is-beautiful",title:"Small Is Beautiful",author:"E.F. Schumacher",acc:true,note:"'Economics as if people mattered.' Bridge between green, distributist, and socialist wings — genuinely cross-spectrum."},
+    {id:"unsettling-america",title:"The Unsettling of America",author:"Wendell Berry",acc:true,note:"Agrarian case for what industrial consolidation did to land, communities, and character. Widens the spectrum."},
+  ]},
+  {id:"s-phil",title:"Non-Domination & Political Philosophy",books:[
+    {id:"just-freedom",title:"Just Freedom",author:"Philip Pettit",acc:true,startHere:true,note:"Freedom as non-domination: you're unfree not only when interfered with, but when someone could interfere at will. The benevolent master still has a slave."},
+    {id:"the-rebel",title:"The Rebel",author:"Albert Camus",acc:true,note:"How do you revolt against injustice without becoming the next tyranny? The moral core of conditional, revocable politics."},
+    {id:"open-society",title:"The Open Society and Its Enemies",author:"Karl Popper",acc:true,note:"The case against utopian blueprints and for reversible, testable reform. Your pragmatic stopgap, formalized."},
+    {id:"two-concepts-liberty",title:'"Two Concepts of Liberty"',author:"Isaiah Berlin",acc:true,note:"Essay. Negative vs. positive liberty. Every later political philosophy debate uses this. Read alongside Pettit."},
+    {id:"mans-search-meaning",title:"Man's Search for Meaning",author:"Viktor Frankl",note:"Different register from everything else here. Worth reading on its own terms."},
+  ]},
+  {id:"s-gender",title:"Gender & Intersectionality",books:[
+    {id:"feminism-everybody",title:"Feminism Is for Everybody",author:"bell hooks",startHere:true,note:"Most accessible entry point. Short and clear."},
+    {id:"women-race-class",title:"Women, Race & Class",author:"Angela Y. Davis",note:"Intersectional before the word existed. Historical and structural."},
+    {id:"handmaids-tale",title:"The Handmaid's Tale",author:"Margaret Atwood",note:"Fiction. Puts you inside it rather than outside looking at it."},
+    {id:"deschooling-society",title:"Deschooling Society",author:"Ivan Illich",acc:true,note:"Institutionalized schooling teaches dependence on institutions as its hidden curriculum."},
+  ]},
+  {id:"s-edu",title:"Philosophy & Education",books:[
+    {id:"pedagogy-oppressed",title:"Pedagogy of the Oppressed",author:"Paulo Freire",bothLists:true,note:"Education as either domestication or liberation."},
+    {id:"wretched-earth",title:"The Wretched of the Earth",author:"Frantz Fanon",note:"On colonialism and decolonization. Demanding but foundational."},
+    {id:"discipline-punish",title:"Discipline and Punish",author:"Michel Foucault",note:"How institutions produce conformity through surveillance and control."},
+  ]},
+  {id:"s-fiction",title:"Dystopian & Speculative Fiction",books:[
+    {id:"we-zamyatin",title:"We",author:"Yevgeny Zamyatin",note:"The original. Orwell acknowledged it as direct influence on 1984."},
+    {id:"brave-new-world",title:"Brave New World",author:"Aldous Huxley",note:"Control through pleasure and distraction rather than fear. The other pole from 1984."},
+    {id:"animal-farm",title:"Animal Farm",author:"George Orwell",note:"Short. The mechanism of revolutionary capture in fable form."},
+    {id:"homage-catalonia",title:"Homage to Catalonia",author:"George Orwell",acc:true,bothLists:true,note:"Memoir. Orwell fighting in the Spanish Civil War — watching a revolutionary movement get consumed from within by the Stalinists nominally on the same side. The founding text of skepticism toward your own side."},
+    {id:"parable-sower",title:"Parable of the Sower",author:"Octavia E. Butler",note:"Near-future collapse through the eyes of a Black woman building something new."},
+    {id:"the-dispossessed",title:"The Dispossessed",author:"Ursula K. Le Guin",note:"Anarchist utopia and capitalist society examined together. Le Guin takes both seriously."},
+  ]},
+  {id:"s-labor",title:"Labor & Organizing",books:[
+    {id:"blood-water",title:"Blood in the Water",author:"Heather Ann Thompson",note:"The Attica prison uprising. Labor, race, and state violence together."},
+    {id:"on-the-line",title:"On the Line",author:"Daisy Pitkin",note:"Contemporary union organizing. Recent and readable."},
+    {id:"no-shortcuts",title:"No Shortcuts",author:"Jane McAlevey",acc:true,note:"Hard-nosed labor organizing manual. The difference between mobilizing people you already have and organizing majorities among people you don't."},
+  ]},
+  {id:"s-building",title:"Building It — Strategy & Practice",books:[
+    {id:"what-must-we-do",title:"What Then Must We Do?",author:"Gar Alperovitz",acc:true,startHere:true,note:"American institutional toolkit: worker ownership, community land trusts, public banks. Concrete and near-term."},
+    {id:"envisioning-utopias",title:"Envisioning Real Utopias",author:"Erik Olin Wright",acc:true,note:"Maps three transformation routes and makes the rigorous case for the third: co-ops, commons, and participatory structures growing until they're load-bearing."},
+    {id:"mutual-aid-spade",title:"Mutual Aid",author:"Dean Spade",acc:true,note:"Short practical handbook on mutual aid organizing — how it works and how to keep it from burning out or becoming charity."},
+  ]},
+  {id:"s-spectrum",title:"Broader Spectrum",books:[
+    {id:"righteous-mind",title:"The Righteous Mind",author:"Jonathan Haidt",note:"Takes conservative moral reasoning seriously rather than dismissing it. Useful for understanding why people reach different conclusions from the same facts."},
+    {id:"road-serfdom",title:"The Road to Serfdom",author:"F.A. Hayek",note:"The foundational classical liberal argument. Worth knowing the most rigorous version so you know exactly where it holds and where it doesn't."},
+  ]},
+  {id:"s-steelman",title:"Steelman Opposition",books:[
+    {id:"constitution-liberty",title:"The Constitution of Liberty",author:"F.A. Hayek",note:"More rigorous than Road to Serfdom. The best case for spontaneous order over designed systems."},
+    {id:"capitalism-freedom",title:"Capitalism and Freedom",author:"Milton Friedman",note:"The foundational argument that economic and political freedom are inseparable. The premise your primary list most directly challenges."},
+    {id:"conservative-mind",title:"The Conservative Mind",author:"Russell Kirk",note:"The most intellectually serious conservatism available. Burke, tradition, ordered liberty — not the televised version."},
+    {id:"reflections-revolution",title:"Reflections on the Revolution in France",author:"Edmund Burke",note:"The original. Primary source, short. Where Kirk and most serious conservatism comes from."},
+    {id:"god-that-failed",title:"The God That Failed",author:"Koestler, Orwell et al.",note:"Six former communists explaining how and why the framework captured and then failed them."},
+    {id:"losing-ground",title:"Losing Ground",author:"Charles Murray",note:"The strongest empirical case that welfare programs produce dependency. Worth knowing rigorously even where you'll push back hard."},
+    {id:"tyranny-minority",title:"The Tyranny of the Minority",author:"Levitsky & Ziblatt",note:"Democratic institutionalists rather than movement builders. Different diagnosis of the same problems, different prescription."},
+  ]},
+];
+
+const ALL_BOOKS=SECTIONS.flatMap(s=>s.books.map(b=>({...b,sectionId:s.id,sectionTitle:s.title})));
+const STORAGE_KEY="the-list-v1";
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+
+let data={};
+let tab="library";
+let openSections={"s-current":true};
+let activeBook=null;
+let modalStatus=null;
+let modalRating=0;
+
+function getStatus(book){
+  return data[book.id]?.status||book.defaultStatus||"to-read";
+}
+
+function statusColor(s){
+  return s==="reading"?"var(--green)":s==="read"?"var(--blue)":"var(--muted)";
+}
+
+// ── STORAGE ───────────────────────────────────────────────────────────────────
+
+function loadData(){
+  try{
+    const saved=localStorage.getItem(STORAGE_KEY);
+    data=saved?JSON.parse(saved):{};
+  }catch(e){data={};}
+  ALL_BOOKS.forEach(b=>{
+    if(!data[b.id]&&b.defaultStatus){
+      data[b.id]={status:b.defaultStatus,rating:0,notes:""};
+    }
+  });
+}
+
+function saveData(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(e){}
+}
+
+// ── BUILD HTML ────────────────────────────────────────────────────────────────
+
+function esc(s){
+  if(!s)return"";
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function buildDot(status){
+  return`<div class="dot ${status}"></div>`;
+}
+
+function buildBookRow(book){
+  const status=getStatus(book);
+  const bd=data[book.id]||{};
+  const stars=status==="read"&&bd.rating>0?`<span class="book-stars">${"★".repeat(bd.rating)}</span>`:"";
+  return`<div class="book-row" data-book="${book.id}">
+    ${buildDot(status)}
+    <div class="book-info">
+      <div class="book-title${book.acc?" acc":""}">${esc(book.title)}</div>
+      <div class="book-author">${esc(book.author)}</div>
+    </div>
+    ${stars}
+    <span class="row-chevron">›</span>
+  </div>`;
+}
+
+function buildLibrary(){
+  return SECTIONS.map(sec=>{
+    const readCount=sec.books.filter(b=>getStatus(b)==="read").length;
+    const isOpen=!!openSections[sec.id];
+    const inner=isOpen?`<div class="book-list">${sec.books.map(buildBookRow).join("")}</div>`:"";
+    return`<div>
+      <div class="sec-hdr" data-section="${sec.id}">
+        <div class="sec-title-group">
+          <span class="sec-title">${esc(sec.title)}</span>
+          <span class="sec-count">${readCount}/${sec.books.length}</span>
+        </div>
+        <span class="chevron${isOpen?" open":""}">›</span>
+      </div>
+      ${inner}
+    </div>`;
+  }).join("");
+}
+
+function buildProgressSection(label,books,color,empty){
+  const rows=books.length===0
+    ?`<p class="empty-msg">${empty}</p>`
+    :books.map(buildBookRow).join("");
+  return`<div class="prog-section">
+    <div class="prog-label" style="color:${color}">${label} <span style="color:var(--muted);font-weight:400">(${books.length})</span></div>
+    <div class="prog-divider"></div>
+    ${rows}
+  </div>`;
+}
+
+function buildProgress(){
+  const reading=ALL_BOOKS.filter(b=>getStatus(b)==="reading");
+  const read=ALL_BOOKS.filter(b=>getStatus(b)==="read").sort((a,b)=>(data[b.id]?.rating||0)-(data[a.id]?.rating||0));
+  const queue=ALL_BOOKS.filter(b=>getStatus(b)==="to-read");
+  return buildProgressSection("Reading",reading,"var(--green)","Nothing in progress.")+
+    buildProgressSection("Finished",read,"var(--blue)","Nothing finished yet.")+
+    buildProgressSection("Queue",queue,"var(--muted)","Queue is empty.");
+}
+
+function buildModal(){
+  const book=activeBook;
+  const badges=[
+    book.acc?`<span class="badge" style="color:var(--gold);border-color:var(--gold)">★ ACC Essential</span>`:"",
+    book.bothLists?`<span class="badge" style="color:var(--muted);border-color:var(--border)">Both Lists</span>`:"",
+    book.startHere?`<span class="badge" style="color:var(--green);border-color:var(--green)">Start Here</span>`:"",
+    `<span class="badge" style="color:var(--muted);border-color:var(--border)">${esc(book.sectionTitle)}</span>`,
+  ].filter(Boolean).join("");
+
+  const statusBtns=[["to-read","To Read"],["reading","Reading"],["read","Read"]].map(([val,label])=>{
+    const active=modalStatus===val;
+    const col=statusColor(val);
+    const style=active?`border-color:${col};color:${col};background:${col}18`:"";
+    return`<div class="status-btn" data-status="${val}" style="${style}">${label}</div>`;
+  }).join("");
+
+  const ratingHTML=modalStatus==="read"?`<div class="rating-section" id="rating-section">
+    <div class="field-label">Rating</div>
+    <div class="star-row">
+      ${[1,2,3,4,5].map(n=>`<span class="star${n<=modalRating?" filled":""}" data-star="${n}">★</span>`).join("")}
+    </div>
+  </div>`:`<div class="rating-section" id="rating-section" style="display:none"></div>`;
+
+  const bd=data[book.id]||{};
+  const noteVal=esc(bd.notes||"");
+
+  return`<div class="modal-overlay" id="modal-overlay">
+    <div class="modal-sheet">
+      <div class="modal-handle-row"><div class="modal-handle"></div></div>
+      <div class="modal-badges">${badges}</div>
+      <div class="modal-title">${esc(book.title)}</div>
+      <div class="modal-author">${esc(book.author)}</div>
+      ${book.note?`<p class="modal-note">${esc(book.note)}</p>`:""}
+      <div class="field-label">Status</div>
+      <div class="status-row">${statusBtns}</div>
+      ${ratingHTML}
+      <div class="field-label">Notes</div>
+      <textarea id="modal-notes" placeholder="Thoughts, quotes, connections to other books...">${noteVal}</textarea>
+      <div class="save-btn" id="save-btn">Save</div>
+    </div>
+  </div>`;
+}
+
+function buildApp(){
+  const readCount=ALL_BOOKS.filter(b=>getStatus(b)==="read").length;
+  const readingCount=ALL_BOOKS.filter(b=>getStatus(b)==="reading").length;
+  const pct=(readCount/ALL_BOOKS.length*100).toFixed(1);
+  return`<div class="header">
+    <div class="header-top">
+      <h1>The List</h1>
+      <span class="stats">${readCount} read · ${readingCount} reading · ${ALL_BOOKS.length} total</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="tabs">
+      <div class="tab${tab==="library"?" active":""}" data-tab="library">By Section</div>
+      <div class="tab${tab==="progress"?" active":""}" data-tab="progress">Progress</div>
+    </div>
+  </div>
+  <div class="content">
+    ${tab==="library"?buildLibrary():buildProgress()}
+  </div>
+  ${activeBook?buildModal():""}`;
+}
+
+// ── RENDER & EVENTS ───────────────────────────────────────────────────────────
+
+function render(){
+  document.getElementById("app").innerHTML=buildApp();
+  addListeners();
+}
+
+function openModal(book){
+  const bd=data[book.id]||{};
+  activeBook=book;
+  modalStatus=bd.status||book.defaultStatus||"to-read";
+  modalRating=bd.rating||0;
+  render();
+  // prevent body scroll
+  document.body.style.overflow="hidden";
+}
+
+function closeModal(){
+  activeBook=null;
+  document.body.style.overflow="";
+  render();
+}
+
+function addListeners(){
+  // Tabs
+  document.querySelectorAll(".tab").forEach(el=>{
+    el.addEventListener("click",()=>{tab=el.dataset.tab;render();});
+  });
+
+  // Section headers
+  document.querySelectorAll(".sec-hdr").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const sid=el.dataset.section;
+      openSections[sid]=!openSections[sid];
+      render();
+    });
+  });
+
+  // Book rows
+  document.querySelectorAll(".book-row").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const book=ALL_BOOKS.find(b=>b.id===el.dataset.book);
+      if(book)openModal(book);
+    });
+  });
+
+  if(!activeBook)return;
+
+  // Modal overlay close
+  document.getElementById("modal-overlay")?.addEventListener("click",e=>{
+    if(e.target.id==="modal-overlay")closeModal();
+  });
+
+  // Status buttons — direct DOM update (no re-render, preserves textarea)
+  document.querySelectorAll(".status-btn").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const newStatus=btn.dataset.status;
+      modalStatus=newStatus;
+      if(newStatus!=="read")modalRating=0;
+
+      // Update button styles
+      document.querySelectorAll(".status-btn").forEach(b=>{
+        const active=b.dataset.status===newStatus;
+        const col=statusColor(b.dataset.status);
+        b.style.borderColor=active?col:"var(--border)";
+        b.style.color=active?col:"var(--muted)";
+        b.style.background=active?col+"18":"transparent";
+      });
+
+      // Show/hide rating
+      const rs=document.getElementById("rating-section");
+      if(rs){
+        if(newStatus==="read"){
+          rs.style.display="block";
+          rs.innerHTML=`<div class="field-label">Rating</div>
+            <div class="star-row">
+              ${[1,2,3,4,5].map(n=>`<span class="star${n<=modalRating?" filled":""}" data-star="${n}">★</span>`).join("")}
+            </div>`;
+          addStarListeners();
+        }else{
+          rs.style.display="none";
+          rs.innerHTML="";
+        }
+      }
+    });
+  });
+
+  addStarListeners();
+
+  // Save
+  document.getElementById("save-btn")?.addEventListener("click",()=>{
+    const notes=document.getElementById("modal-notes")?.value||"";
+    data[activeBook.id]={
+      status:modalStatus,
+      rating:modalStatus==="read"?modalRating:0,
+      notes,
+    };
+    saveData();
+    closeModal();
+  });
+}
+
+function addStarListeners(){
+  document.querySelectorAll(".star").forEach(star=>{
+    star.addEventListener("click",()=>{
+      const n=parseInt(star.dataset.star);
+      modalRating=modalRating===n?0:n;
+      document.querySelectorAll(".star").forEach(s=>{
+        const filled=parseInt(s.dataset.star)<=modalRating;
+        s.className="star"+(filled?" filled":"");
+      });
+    });
+  });
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+
+loadData();
+render();
+</script>
+</body>
+</html>
